@@ -264,10 +264,12 @@ def eval_tasks_in_env(mode, tasks, dino_enc, rand_enc, model=None, horizon=3, co
                 def score_oracle(cand_t):
                     cnp = cand_t.cpu().numpy()
                     pos = np.repeat(cur_pos[None, :], len(cnp), axis=0)
+                    total = np.zeros(len(cnp), dtype=np.float32)
                     for h in range(horizon):
                         tgt = (cnp[:, h, :] + 1.0) * 256.0
                         pos = pos + 0.8 * (tgt - pos)
-                    return torch.from_numpy(-np.linalg.norm(pos - g_pos[None, :], axis=-1).astype(np.float32))
+                        total -= np.linalg.norm(pos - g_pos[None, :], axis=-1).astype(np.float32)
+                    return torch.from_numpy(total)
 
                 best = cem_plan(
                     score_oracle, torch.zeros(horizon, 2), generator=gen,

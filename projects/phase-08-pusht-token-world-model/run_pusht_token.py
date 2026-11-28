@@ -60,12 +60,12 @@ def main():
     # 3. 训练 FSQ Tokenizer
     t0 = time.time()
     tokenizer = PushTTokenizer(levels=(5, 5, 5))
-    opt_t = torch.optim.Adam(tokenizer.parameters(), lr=2e-3)
-    tok_steps = 40 if quick else 260
+    opt_t = torch.optim.Adam(tokenizer.parameters(), lr=3e-3)
+    tok_steps = 40 if quick else 280
     for _ in range(tok_steps):
         idx = torch.randint(0, len(all_tr_imgs), (32,))
         rec, _ = tokenizer(all_tr_imgs[idx])
-        loss = F.mse_loss(rec, all_tr_imgs[idx])
+        loss = F.mse_loss(rec, all_tr_imgs[idx]) + 0.2 * F.l1_loss(rec, all_tr_imgs[idx])
         opt_t.zero_grad(); loss.backward(); opt_t.step()
     tokenizer.eval()
     t_tok = time.time() - t0

@@ -67,15 +67,15 @@ class PushTTokenizer(nn.Module):
         self.fsq = PushTFSQ(levels)
         d = self.fsq.dim
         self.enc = nn.Sequential(
-            nn.Conv2d(3, 32, 4, 2, 1), nn.SiLU(),
-            nn.Conv2d(32, 64, 4, 2, 1), nn.SiLU(),
-            nn.Conv2d(64, 64, 4, 2, 1), nn.SiLU(),
-            nn.Conv2d(64, d, 4, 2, 1),
+            nn.Conv2d(3, 32, 4, 2, 1), nn.GroupNorm(4, 32), nn.SiLU(),
+            nn.Conv2d(32, 64, 4, 2, 1), nn.GroupNorm(8, 64), nn.SiLU(),
+            nn.Conv2d(64, 64, 4, 2, 1), nn.GroupNorm(8, 64), nn.SiLU(),
+            nn.Conv2d(64, d, 4, 2, 1), nn.BatchNorm2d(d, affine=False),
         )
         self.dec = nn.Sequential(
-            nn.ConvTranspose2d(d, 64, 4, 2, 1), nn.SiLU(),
-            nn.ConvTranspose2d(64, 64, 4, 2, 1), nn.SiLU(),
-            nn.ConvTranspose2d(64, 32, 4, 2, 1), nn.SiLU(),
+            nn.ConvTranspose2d(d, 64, 4, 2, 1), nn.GroupNorm(8, 64), nn.SiLU(),
+            nn.ConvTranspose2d(64, 64, 4, 2, 1), nn.GroupNorm(8, 64), nn.SiLU(),
+            nn.ConvTranspose2d(64, 32, 4, 2, 1), nn.GroupNorm(4, 32), nn.SiLU(),
             nn.ConvTranspose2d(32, 3, 4, 2, 1), nn.Sigmoid(),
         )
 

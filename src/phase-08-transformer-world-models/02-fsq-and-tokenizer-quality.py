@@ -117,26 +117,26 @@ class FSQTokenizer(nn.Module):
         d = self.fsq.dim
         if grid == "4x4":
             self.enc = nn.Sequential(
-                nn.Conv2d(3, 32, 4, 2, 1), nn.SiLU(),   # 32
-                nn.Conv2d(32, 64, 4, 2, 1), nn.SiLU(),  # 16
-                nn.Conv2d(64, 64, 4, 2, 1), nn.SiLU(),  # 8
-                nn.Conv2d(64, d, 4, 2, 1),              # 4
+                nn.Conv2d(3, 32, 4, 2, 1), nn.GroupNorm(4, 32), nn.SiLU(),   # 32
+                nn.Conv2d(32, 64, 4, 2, 1), nn.GroupNorm(8, 64), nn.SiLU(),  # 16
+                nn.Conv2d(64, 64, 4, 2, 1), nn.GroupNorm(8, 64), nn.SiLU(),  # 8
+                nn.Conv2d(64, d, 4, 2, 1), nn.BatchNorm2d(d, affine=False),  # 4
             )
             self.dec = nn.Sequential(
-                nn.ConvTranspose2d(d, 64, 4, 2, 1), nn.SiLU(),
-                nn.ConvTranspose2d(64, 64, 4, 2, 1), nn.SiLU(),
-                nn.ConvTranspose2d(64, 32, 4, 2, 1), nn.SiLU(),
+                nn.ConvTranspose2d(d, 64, 4, 2, 1), nn.GroupNorm(8, 64), nn.SiLU(),
+                nn.ConvTranspose2d(64, 64, 4, 2, 1), nn.GroupNorm(8, 64), nn.SiLU(),
+                nn.ConvTranspose2d(64, 32, 4, 2, 1), nn.GroupNorm(4, 32), nn.SiLU(),
                 nn.ConvTranspose2d(32, 3, 4, 2, 1), nn.Sigmoid(),
             )
         else:
             self.enc = nn.Sequential(
-                nn.Conv2d(3, 32, 4, 2, 1), nn.SiLU(),   # 32
-                nn.Conv2d(32, 64, 4, 2, 1), nn.SiLU(),  # 16
-                nn.Conv2d(64, d, 4, 2, 1),              # 8
+                nn.Conv2d(3, 32, 4, 2, 1), nn.GroupNorm(4, 32), nn.SiLU(),   # 32
+                nn.Conv2d(32, 64, 4, 2, 1), nn.GroupNorm(8, 64), nn.SiLU(),  # 16
+                nn.Conv2d(64, d, 4, 2, 1), nn.BatchNorm2d(d, affine=False),  # 8
             )
             self.dec = nn.Sequential(
-                nn.ConvTranspose2d(d, 64, 4, 2, 1), nn.SiLU(),
-                nn.ConvTranspose2d(64, 32, 4, 2, 1), nn.SiLU(),
+                nn.ConvTranspose2d(d, 64, 4, 2, 1), nn.GroupNorm(8, 64), nn.SiLU(),
+                nn.ConvTranspose2d(64, 32, 4, 2, 1), nn.GroupNorm(4, 32), nn.SiLU(),
                 nn.ConvTranspose2d(32, 3, 4, 2, 1), nn.Sigmoid(),
             )
 
@@ -266,13 +266,13 @@ def main():
 
     for name, model, n_codes, is_fsq in models:
         seed_everything(SEED)
-        opt = torch.optim.Adam(model.parameters(), lr=2e-3)
+        opt = torch.optim.Adam(model.parameters(), lr=3e-3 if is_fsq else 2e-3)
         for _ in range(n_steps):
             model.train()
             idx = torch.randint(0, len(tr_x), (32,))
             if is_fsq:
                 recon, _ = model(tr_x[idx])
-                loss = F.mse_loss(recon, tr_x[idx])
+                loss = F.mse_loss(recon, tr_x[idx]) + 0.2 * F.l1_loss(recon, tr_x[idx])
             else:
                 recon, _, ql = model(tr_x[idx])
                 loss, _ = vq_loss(recon, tr_x[idx], ql)
